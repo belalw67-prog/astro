@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ASTRO — Orbital Merge Game &amp; App</title>
+  <meta name="description" content="ASTRO is a retro-NASA planetary drop-and-merge game. Drop illustrated worlds into Bay-01, fuse matching planets, and forge Sol — online or offline!" />
+  <meta name="theme-color" content="#121629" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ASTRO" />
+  <meta name="mobile-web-app-capable" content="yes" />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Flight Deck Topbar -->
+    <header class="topbar">
+      <button id="btn-home" class="brand" type="button" aria-label="Open mission menu">
+        <span class="brand-orb" aria-hidden="true"></span>
+        <span class="brand-text">ASTRO</span>
+      </button>
+
+      <div class="mode-pills" role="tablist" aria-label="Mission mode">
+        <button class="mode-pill active" data-mode="classic" role="tab" aria-selected="true" type="button">Orbit</button>
+        <button class="mode-pill" data-mode="comet" role="tab" aria-selected="false" type="button">Comet</button>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-install-nav" class="icon-btn accent-btn hidden" type="button" aria-label="Install ASTRO app" title="Install App">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+        </button>
+        <button id="btn-stats" class="icon-btn" type="button" aria-label="Mission log and badges" title="Log">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20V10"/><path d="M12 20V4"/><path d="M18 20v-7"/></svg>
+        </button>
+        <button id="btn-guide" class="icon-btn" type="button" aria-label="Flight manual" title="Manual">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2 1-1.2 1.8"/><circle cx="12" cy="17" r="0.6" fill="currentColor"/></svg>
+        </button>
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="Toggle sound" title="Audio">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9.5 9.5 0 0 1 0 14"/></svg>
+          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+        </button>
+        <button id="btn-restart" class="icon-btn" type="button" aria-label="Reset bay" title="Reset">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Stage -->
+    <main class="stage">
+      <!-- Telemetry HUD -->
+      <section class="hud" aria-label="Telemetry and next planet">
+        <div class="hud-box hud-best">
+          <span class="hud-label">Record</span>
+          <span id="hud-best" class="hud-val">0</span>
+        </div>
+
+        <div class="hud-center">
+          <span id="hud-score" class="hud-score">0</span>
+          <div class="hud-sub">
+            <span id="combo-badge" class="combo-badge hidden">x2 CHAIN</span>
+            <span id="comet-badge" class="comet-badge hidden">Comet T-<b id="comet-count">7</b></span>
+          </div>
+        </div>
+
+        <div class="hud-box hud-next">
+          <span class="hud-label">Next</span>
+          <canvas id="next-orb-canvas" width="64" height="64" class="next-orb-canvas" aria-label="Next planet viewport"></canvas>
+        </div>
+      </section>
+
+      <!-- Apollo Orbital Containment Bay -->
+      <div class="jar-wrap">
+        <div id="danger-bar" class="danger-bar" aria-hidden="true">
+          <div id="danger-fill" class="danger-fill"></div>
+        </div>
+        <div class="jar-glass">
+          <canvas id="game-canvas" class="game-canvas" aria-label="ASTRO orbital bay"></canvas>
+        </div>
+      </div>
+
+      <!-- Mission Console Controls -->
+      <section class="controls-row" aria-label="Bay controls">
+        <button id="btn-swap" class="tool-btn" type="button" title="Swap active and next planet (S)">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+          <span>Swap</span>
+          <span id="swap-count" class="tool-count">3</span>
+        </button>
+
+        <div id="evo-strip" class="evo-strip" aria-label="Planet sequence"></div>
+
+        <button id="btn-nudge" class="tool-btn" type="button" title="Fire bay thrusters (Q)">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h3l2-6 4 12 3-8 2 2h6"/></svg>
+          <span>Thrust</span>
+          <span id="nudge-count" class="tool-count">2</span>
+        </button>
+      </section>
+
+      <footer class="stage-footer">
+        <span class="footer-hint">AIM &amp; DROP &middot; ← → SPACE &middot; S / Q</span>
+        <button id="btn-get-app" class="footer-link" type="button">Get App</button>
+      </footer>
+    </main>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- HOME / LAUNCH MODAL -->
+  <div id="modal-home" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="home-title">
+    <div class="modal-card home-card">
+      <div class="home-orb-emblem" aria-hidden="true"></div>
+      <h1 id="home-title" class="home-title">ASTRO</h1>
+      <p class="home-sub">Drop illustrated worlds into Orbital Bay-01, fuse matching planets, and ignite the golden Sun.</p>
+
+      <div class="home-modes">
+        <button class="home-mode-btn active" data-home-mode="classic" type="button">
+          <strong>Orbit</strong>
+          <span>Standard bay &amp; auto-save</span>
+        </button>
+        <button class="home-mode-btn" data-home-mode="comet" type="button">
+          <strong>Comet</strong>
+          <span>Wild comet every ~8 drops</span>
+        </button>
+      </div>
+
+      <button id="btn-play" class="btn-primary btn-lg" type="button">Launch Mission</button>
+
+      <div class="home-meta">
+        <div class="meta-pill">
+          <span class="mp-lbl">Record</span>
+          <span id="home-best" class="mp-val">0</span>
+        </div>
+        <div class="meta-pill">
+          <span class="mp-lbl">Supernovas</span>
+          <span id="home-supernovas" class="mp-val">0</span>
+        </div>
+        <button id="btn-home-install" class="meta-pill meta-install" type="button">
+          <span class="mp-lbl">Web &amp; App</span>
+          <span class="mp-val">Install</span>
+        </button>
+      </div>
+
+      <div class="home-links">
+        <button id="btn-home-guide" class="text-link" type="button">Manual</button>
+        <span>&middot;</span>
+        <button id="btn-home-stats" class="text-link" type="button">Flight Log</button>
+        <span>&middot;</span>
+        <span id="offline-status" class="offline-tag">Offline Ready</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER MODAL -->
+  <div id="modal-gameover" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="go-title">
+    <div class="modal-card go-card">
+      <span class="eyebrow">Bay Capacity Reached</span>
+      <h2 id="go-title" class="modal-title">Mission Complete</h2>
+      <div id="go-newbest" class="newbest-pill hidden">New Record</div>
+
+      <div class="go-score-wrap">
+        <span id="go-score" class="go-score">0</span>
+        <span class="go-score-lbl">points</span>
+      </div>
+
+      <div class="go-grid">
+        <div class="go-stat"><span id="go-best" class="gs-val">0</span><span class="gs-lbl">Record</span></div>
+        <div class="go-stat"><span id="go-merges" class="gs-val">0</span><span class="gs-lbl">Fusions</span></div>
+        <div class="go-stat"><span id="go-tier" class="gs-val">Pluto</span><span class="gs-lbl">Top World</span></div>
+      </div>
+
+      <div class="go-actions">
+        <button id="btn-share" class="btn-secondary" type="button">Share</button>
+        <button id="btn-play-again" class="btn-primary" type="button">Relaunch</button>
+      </div>
+      <button id="btn-go-menu" class="text-link" type="button">Switch Mission</button>
+    </div>
+  </div>
+
+  <!-- FLIGHT MANUAL MODAL -->
+  <div id="modal-guide" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+    <div class="modal-card info-card">
+      <div class="modal-head">
+        <h2 id="guide-title" class="modal-title-sm">Flight Manual</h2>
+        <button class="icon-btn" data-close="modal-guide" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="guide-list">
+        <div class="guide-item">
+          <span class="g-num">1</span>
+          <div><strong>Release planets into Bay-01</strong><p>Move your finger or mouse to align the trajectory reticle, then release or click to drop.</p></div>
+        </div>
+        <div class="guide-item">
+          <span class="g-num">2</span>
+          <div><strong>Fuse identical worlds</strong><p>Matching planets collide into larger celestial bodies. Rapid chains multiply your score!</p></div>
+        </div>
+        <div class="guide-item">
+          <span class="g-num">3</span>
+          <div><strong>Forge Sol &amp; trigger Supernova</strong><p>Keep worlds below the hatch line. Fusing two <em>Sol</em> stars triggers a massive <em>Supernova</em> (+5,000+ pts).</p></div>
+        </div>
+      </div>
+      <div class="guide-keys">
+        <span class="kp"><kbd>←</kbd><kbd>→</kbd> Aim</span>
+        <span class="kp"><kbd>Space</kbd> Drop</span>
+        <span class="kp"><kbd>S</kbd> Swap</span>
+        <span class="kp"><kbd>Q</kbd> Thrust</span>
+        <span class="kp"><kbd>R</kbd> Reset</span>
+      </div>
+      <button class="btn-primary full-w" data-close="modal-guide" type="button">Roger That</button>
+    </div>
+  </div>
+
+  <!-- FLIGHT LOG / STATS MODAL -->
+  <div id="modal-stats" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+    <div class="modal-card info-card">
+      <div class="modal-head">
+        <h2 id="stats-title" class="modal-title-sm">Flight Log</h2>
+        <button class="icon-btn" data-close="modal-stats" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-tile"><span id="st-classic" class="st-val">0</span><span class="st-lbl">Orbit Best</span></div>
+        <div class="stat-tile"><span id="st-comet" class="st-val">0</span><span class="st-lbl">Comet Best</span></div>
+        <div class="stat-tile"><span id="st-merges" class="st-val">0</span><span class="st-lbl">Total Fusions</span></div>
+        <div class="stat-tile"><span id="st-top-orb" class="st-val">Pluto</span><span class="st-lbl">Top World</span></div>
+        <div class="stat-tile"><span id="st-combo" class="st-val">x0</span><span class="st-lbl">Best Chain</span></div>
+        <div class="stat-tile"><span id="st-novas" class="st-val">0</span><span class="st-lbl">Supernovas</span></div>
+      </div>
+
+      <h3 class="sec-lbl">Mission Patches</h3>
+      <div id="badges-grid" class="badges-grid"></div>
+
+      <div class="settings-row">
+        <label class="toggle-item">
+          <span>Haptic vibration</span>
+          <input id="toggle-haptics" type="checkbox" checked />
+        </label>
+        <button id="btn-reset-stats" class="text-link danger" type="button">Clear Log</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INSTALL APP MODAL -->
+  <div id="modal-install" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="install-title">
+    <div class="modal-card info-card">
+      <div class="modal-head">
+        <h2 id="install-title" class="modal-title-sm">Install ASTRO</h2>
+        <button class="icon-btn" data-close="modal-install" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="install-hero">
+        <img src="./icons/icon-192.png" alt="ASTRO mission patch icon" width="60" height="60" class="install-icon" />
+        <div>
+          <strong>Full-screen offline app</strong>
+          <p>Free, lightweight, zero ads — runs natively on phone, tablet, or desktop even offline.</p>
+        </div>
+      </div>
+      <button id="btn-install-now" class="btn-primary full-w hidden" type="button">Install ASTRO Now</button>
+      <div id="install-already" class="install-note hidden">ASTRO is already installed on this device!</div>
+      <div id="install-platforms" class="install-platforms">
+        <div class="plat"><strong>iPhone / iPad (Safari)</strong><span>Tap <em>Share</em> → <em>Add to Home Screen</em> → <em>Add</em>.</span></div>
+        <div class="plat"><strong>Android (Chrome)</strong><span>Tap <em>Menu (⋮)</em> → <em>Install app</em> or <em>Add to Home screen</em>.</span></div>
+        <div class="plat"><strong>Windows / Mac (Chrome or Edge)</strong><span>Click the <em>Install</em> icon inside the address bar.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
